@@ -1,160 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
-const LANGUAGES = {
-  en: { label: "English", speech: "en-IN" },
-  hi: { label: "हिन्दी", speech: "hi-IN" },
-  pa: { label: "ਪੰਜਾਬੀ", speech: "pa-IN" },
+const STORAGE_KEYS = {
+  products: "bolbahi_products",
+  customers: "bolbahi_customers",
+  activity: "bolbahi_activity",
 };
 
-const TEXT = {
-  en: {
-    subtitle: "Your shop, managed by voice",
-    speak: "Tap to speak",
-    listening: "Listening…",
-    voiceHint: 'Try: “Add 200 rupees to Ramesh account” or “Ramesh paid 100 rupees”',
-    commandPlaceholder: "Speak or type a shop transaction…",
-    review: "Review transaction",
-    dashboard: "Overview",
-    inventory: "Inventory",
-    customers: "Customer khata",
-    activity: "Recent activity",
-    sales: "Sales recorded",
-    credit: "Udhaar outstanding",
-    received: "Payments received",
-    products: "Products in stock",
-    addProduct: "Add product",
-    productName: "Product name",
-    quantity: "Quantity",
-    price: "Price per unit (₹)",
-    stock: "Stock",
-    customer: "Customer",
-    amount: "Amount",
-    type: "Transaction",
-    confirm: "Confirm and save",
-    cancel: "Cancel",
-    sale: "Sale",
-    udhaar: "Udhaar",
-    payment: "Payment received",
-    stockIn: "Stock added",
-    lowStock: "Low stock",
-    noActivity: "No transactions yet.",
-    emptyInventory: "No products yet. Add your shop's first product.",
-    name: "Name",
-    balance: "Balance",
-    language: "App language",
-    saved: "Transaction saved",
-    unsupported: "Voice recognition is not supported here. Try Chrome or type your transaction.",
-    micError: "Microphone access failed. Check browser permissions and try again.",
-    missingAmount: "I couldn't find an amount. Please speak or type it clearly.",
-    missingCustomer: "I understood the transaction type, but couldn't identify the customer. Please include their name.",
-    unclear: "I couldn't tell if this is a sale, udhaar, or payment. Please say one clearly.",
-    missingProduct: "Please enter a product name, quantity, and price.",
-    productAdded: "Product added",
-    unknownProduct: "That product isn't in your inventory yet. Add it first.",
-    balanceWarning: "This payment is more than the customer's recorded udhaar. Please check it.",
-  },
-  hi: {
-    subtitle: "आवाज़ से अपनी दुकान संभालें",
-    speak: "बोलने के लिए दबाएँ",
-    listening: "सुन रहा है…",
-    voiceHint: 'कहें: “रमेश के खाते में 200 रुपये उधार जोड़ो” या “रमेश ने 100 रुपये दिए”',
-    commandPlaceholder: "बोलें या लेन-देन लिखें…",
-    review: "लेन-देन देखें",
-    dashboard: "सारांश",
-    inventory: "स्टॉक",
-    customers: "ग्राहक खाता",
-    activity: "हाल की गतिविधि",
-    sales: "कुल बिक्री",
-    credit: "बाकी उधार",
-    received: "प्राप्त भुगतान",
-    products: "स्टॉक में उत्पाद",
-    addProduct: "उत्पाद जोड़ें",
-    productName: "उत्पाद का नाम",
-    quantity: "मात्रा",
-    price: "प्रति यूनिट कीमत (₹)",
-    stock: "स्टॉक",
-    customer: "ग्राहक",
-    amount: "राशि",
-    type: "लेन-देन",
-    confirm: "पुष्टि करें और सेव करें",
-    cancel: "रद्द करें",
-    sale: "बिक्री",
-    udhaar: "उधार",
-    payment: "भुगतान मिला",
-    stockIn: "स्टॉक जोड़ा",
-    lowStock: "कम स्टॉक",
-    noActivity: "अभी कोई लेन-देन नहीं है।",
-    emptyInventory: "अभी उत्पाद नहीं हैं। पहला उत्पाद जोड़ें।",
-    name: "नाम",
-    balance: "बाकी राशि",
-    language: "ऐप की भाषा",
-    saved: "लेन-देन सेव हुआ",
-    unsupported: "यहाँ वॉइस रिकग्निशन उपलब्ध नहीं है। Chrome इस्तेमाल करें या लिखें।",
-    micError: "माइक्रोफ़ोन नहीं चल पाया। ब्राउज़र की अनुमति जाँचें।",
-    missingAmount: "राशि समझ नहीं आई। कृपया साफ़ बोलें या लिखें।",
-    missingCustomer: "लेन-देन समझ आया, लेकिन ग्राहक का नाम नहीं मिला। नाम शामिल करें।",
-    unclear: "यह बिक्री, उधार या भुगतान है—समझ नहीं आया। कृपया साफ़ बताएं।",
-    missingProduct: "उत्पाद का नाम, मात्रा और कीमत दर्ज करें।",
-    productAdded: "उत्पाद जोड़ा गया",
-    unknownProduct: "यह उत्पाद स्टॉक में नहीं है। पहले इसे जोड़ें।",
-    balanceWarning: "यह भुगतान ग्राहक के दर्ज उधार से अधिक है। कृपया जाँचें।",
-  },
-  pa: {
-    subtitle: "ਆਪਣੀ ਦੁਕਾਨ ਆਵਾਜ਼ ਨਾਲ ਚਲਾਓ",
-    speak: "ਬੋਲਣ ਲਈ ਦਬਾਓ",
-    listening: "ਸੁਣ ਰਿਹਾ ਹੈ…",
-    voiceHint: 'ਕਹੋ: “ਰਮੇਸ਼ ਦੇ ਖਾਤੇ ਵਿੱਚ 200 ਰੁਪਏ ਉਧਾਰ ਜੋੜੋ” ਜਾਂ “ਰਮੇਸ਼ ਨੇ 100 ਰੁਪਏ ਦਿੱਤੇ”',
-    commandPlaceholder: "ਬੋਲੋ ਜਾਂ ਲੈਣ-ਦੇਣ ਲਿਖੋ…",
-    review: "ਲੈਣ-ਦੇਣ ਵੇਖੋ",
-    dashboard: "ਸੰਖੇਪ",
-    inventory: "ਸਟਾਕ",
-    customers: "ਗਾਹਕ ਖਾਤਾ",
-    activity: "ਹਾਲੀਆ ਗਤੀਵਿਧੀ",
-    sales: "ਕੁੱਲ ਵਿਕਰੀ",
-    credit: "ਬਾਕੀ ਉਧਾਰ",
-    received: "ਮਿਲੀ ਰਕਮ",
-    products: "ਸਟਾਕ ਵਿੱਚ ਉਤਪਾਦ",
-    addProduct: "ਉਤਪਾਦ ਜੋੜੋ",
-    productName: "ਉਤਪਾਦ ਦਾ ਨਾਮ",
-    quantity: "ਮਾਤਰਾ",
-    price: "ਪ੍ਰਤੀ ਯੂਨਿਟ ਕੀਮਤ (₹)",
-    stock: "ਸਟਾਕ",
-    customer: "ਗਾਹਕ",
-    amount: "ਰਕਮ",
-    type: "ਲੈਣ-ਦੇਣ",
-    confirm: "ਪੁਸ਼ਟੀ ਕਰਕੇ ਸੇਵ ਕਰੋ",
-    cancel: "ਰੱਦ ਕਰੋ",
-    sale: "ਵਿਕਰੀ",
-    udhaar: "ਉਧਾਰ",
-    payment: "ਭੁਗਤਾਨ ਮਿਲਿਆ",
-    stockIn: "ਸਟਾਕ ਜੋੜਿਆ",
-    lowStock: "ਘੱਟ ਸਟਾਕ",
-    noActivity: "ਹਾਲੇ ਕੋਈ ਲੈਣ-ਦੇਣ ਨਹੀਂ।",
-    emptyInventory: "ਹਾਲੇ ਉਤਪਾਦ ਨਹੀਂ ਹਨ। ਪਹਿਲਾ ਉਤਪਾਦ ਜੋੜੋ।",
-    name: "ਨਾਮ",
-    balance: "ਬਾਕੀ ਰਕਮ",
-    language: "ਐਪ ਦੀ ਭਾਸ਼ਾ",
-    saved: "ਲੈਣ-ਦੇਣ ਸੇਵ ਹੋਇਆ",
-    unsupported: "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਵੌਇਸ ਉਪਲਬਧ ਨਹੀਂ। Chrome ਵਰਤੋ ਜਾਂ ਲਿਖੋ।",
-    micError: "ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਨਹੀਂ ਚੱਲਿਆ। ਬ੍ਰਾਊਜ਼ਰ ਦੀ ਇਜਾਜ਼ਤ ਚੈੱਕ ਕਰੋ।",
-    missingAmount: "ਰਕਮ ਸਮਝ ਨਹੀਂ ਆਈ। ਕਿਰਪਾ ਕਰਕੇ ਸਾਫ਼ ਬੋਲੋ ਜਾਂ ਲਿਖੋ।",
-    missingCustomer: "ਲੈਣ-ਦੇਣ ਸਮਝ ਆਇਆ, ਪਰ ਗਾਹਕ ਦਾ ਨਾਮ ਨਹੀਂ ਮਿਲਿਆ। ਨਾਮ ਦੱਸੋ।",
-    unclear: "ਇਹ ਵਿਕਰੀ, ਉਧਾਰ ਜਾਂ ਭੁਗਤਾਨ ਹੈ—ਸਮਝ ਨਹੀਂ ਆਇਆ। ਕਿਰਪਾ ਕਰਕੇ ਸਾਫ਼ ਦੱਸੋ।",
-    missingProduct: "ਉਤਪਾਦ ਦਾ ਨਾਮ, ਮਾਤਰਾ ਅਤੇ ਕੀਮਤ ਭਰੋ।",
-    productAdded: "ਉਤਪਾਦ ਜੋੜਿਆ ਗਿਆ",
-    unknownProduct: "ਇਹ ਉਤਪਾਦ ਸਟਾਕ ਵਿੱਚ ਨਹੀਂ। ਪਹਿਲਾਂ ਜੋੜੋ।",
-    balanceWarning: "ਇਹ ਭੁਗਤਾਨ ਦਰਜ ਉਧਾਰ ਤੋਂ ਵੱਧ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਜਾਂਚੋ।",
-  },
-};
-
-const initialProducts = [
-  { id: 1, name: "Rice", quantity: 20, unit: "kg", price: 60 },
-  { id: 2, name: "Wheat flour", quantity: 15, unit: "kg", price: 35 },
-  { id: 3, name: "Soap", quantity: 8, unit: "pcs", price: 30 },
+const LANGUAGES = [
+  { label: "English", value: "en-IN", short: "EN" },
+  { label: "हिन्दी", value: "hi-IN", short: "हि" },
+  { label: "ਪੰਜਾਬੀ", value: "pa-IN", short: "ਪੰ" },
 ];
 
-function readSaved(key, fallback) {
+function loadFromStorage(key, fallback) {
   try {
     const saved = localStorage.getItem(key);
     return saved ? JSON.parse(saved) : fallback;
@@ -163,276 +22,131 @@ function readSaved(key, fallback) {
   }
 }
 
-function normalizeText(value) {
-  return value
-    .toLowerCase()
-    .replace(/[₹,]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+function makeId() {
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function parseTransaction(raw, products) {
-  const text = normalizeText(raw);
-
-  // Supports digits and common Hindi/Punjabi number words for basic amounts.
-  const amountMatch = text.match(/\d+(?:\.\d{1,2})?/);
-  const amount = amountMatch ? Number(amountMatch[0]) : 0;
-
-  if (!amount || !Number.isFinite(amount)) {
-    return { error: "missingAmount" };
-  }
-
-  const paymentWords =
-    /\b(paid|pay|payment|received|repaid|returned)\b|ने पैसे दिए|पैसे दिए|भुगतान|जमा किया|ਪੈਸੇ ਦਿੱਤੇ|ਭੁਗਤਾਨ|ਜਮ੍ਹਾਂ ਕਰਵਾਏ/i;
-
-  const udhaarWords =
-    /\b(udhaar|udhar|credit|khata|account|on account)\b|उधार|खाते में|खाता|उਧारी|ਉਧਾਰ|ਖਾਤੇ ਵਿੱਚ|ਖਾਤਾ/i;
-
-  const saleWords =
-    /\b(sale|sold|sell|selling)\b|बिक्री|बेचा|ਵੇਚਿਆ|ਵਿਕਰੀ/i;
-
-  const stockWords =
-    /\b(stock|inventory)\b|स्टॉक|भंडार|ਸਟਾਕ/i;
-
-  let type = "";
-
-  // Payment first: "Ramesh paid 200" must never become a sale.
-  if (paymentWords.test(raw)) {
-    type = "payment";
-  } else if (udhaarWords.test(raw)) {
-    type = "udhaar";
-  } else if (stockWords.test(raw)) {
-    type = "stock";
-  } else if (saleWords.test(raw)) {
-    type = "sale";
-  } else {
-    return { error: "unclear" };
-  }
-
-  // Extract a customer name from "to Ramesh", "for Ramesh",
-  // "from Ramesh", or "Ramesh paid 200".
-  let customer = "";
-
-  const customerPatterns = [
-    /\b(?:to|for|from)\s+([a-zA-Z][a-zA-Z'-]*)/i,
-    /^([a-zA-Z][a-zA-Z'-]*)\s+(?:paid|pay|has paid|have paid|gave|sent)\b/i,
-    /([^\s]+)\s+(?:के खाते में|के खाते|ने पैसे दिए|ने .*दिए)/,
-    /([^\s]+)\s+(?:ਦੇ ਖਾਤੇ ਵਿੱਚ|ਨੇ ਪੈਸੇ ਦਿੱਤੇ)/,
-  ];
-
-  for (const pattern of customerPatterns) {
-    const match = raw.match(pattern);
-    if (match) {
-      customer = match[1].trim();
-      break;
-    }
-  }
-
-  // For "Ramesh account" / "Ramesh udhaar", capture the name before the keyword.
-  if (!customer && type === "udhaar") {
-    const accountMatch = raw.match(
-      /([a-zA-Z][a-zA-Z'-]*)\s+(?:account|udhaar|udhar|khata)\b/i
-    );
-    if (accountMatch) customer = accountMatch[1].trim();
-  }
-
-  if ((type === "udhaar" || type === "payment") && !customer) {
-    return { error: "missingCustomer" };
-  }
-
-  if (type === "stock") {
-    const product = products.find((item) =>
-      text.includes(item.name.toLowerCase())
-    );
-
-    if (!product) {
-      return { error: "unknownProduct" };
-    }
-
-    return {
-      type: "stock",
-      amount,
-      quantity: amount,
-      product: product.name,
-      customer: "",
-      description: `Stock added: ${product.name}`,
-    };
-  }
-
-  const description =
-    type === "sale"
-      ? `Sale${customer ? ` — ${customer}` : ""}`
-      : type === "udhaar"
-        ? `Udhaar added for ${customer}`
-        : `Payment received from ${customer}`;
-
-  return { type, amount, customer, product: "", quantity: 0, description };
+function money(value) {
+  return `₹${Number(value || 0).toLocaleString("en-IN")}`;
 }
 
-function App() {
-  const [language, setLanguage] = useState(() =>
-    readSaved("bolbahi-language", "en")
+function parseTransaction(text) {
+  const raw = text.trim();
+  const normalized = raw.toLowerCase().replace(/[₹,]/g, "");
+  const amountMatch = normalized.match(/\d+(?:\.\d+)?/);
+
+  if (!raw) return { error: "Enter or speak a transaction first." };
+  if (!amountMatch) return { error: "I couldn't find an amount. Please include a number." };
+
+  const amount = Number(amountMatch[0]);
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: "Please enter an amount greater than zero." };
+  }
+
+  // Payment is checked before udhaar and sale.
+  if (/\b(paid|payment|received| जमा|भुगतान|ਦਿੱਤੇ|ਦੇ ਦਿੱਤੇ)\b/.test(normalized)) {
+    const customerMatch =
+      raw.match(/^(.+?)\s+(?:paid|pay|sent)\b/i) ||
+      raw.match(/(?:from|by)\s+([a-zA-Z][a-zA-Z'-]*)/i);
+
+    const customer = customerMatch?.[1]?.trim();
+    if (!customer) return { error: "Please include the customer's name, e.g. “Ramesh paid 100 rupees”." };
+
+    return { type: "payment", amount, customer };
+  }
+
+  if (/\b(udhaar|credit|borrow|account|उधार|खाते|ਉਧਾਰ|ਖਾਤੇ)\b/.test(normalized)) {
+    const customerMatch =
+      raw.match(/\b(?:to|for)\s+([a-zA-Z][a-zA-Z'-]*)/i) ||
+      raw.match(/([a-zA-Z][a-zA-Z'-]*)\s+(?:account|udhaar)/i);
+
+    const customer = customerMatch?.[1]?.trim();
+    if (!customer) return { error: "Please include the customer's name, e.g. “Add 200 rupees to Ramesh account”." };
+
+    return { type: "udhaar", amount, customer };
+  }
+
+  if (/\b(sale|sold|sales|बिक्री|ਵੇਚਿਆ|ਵਿਕਰੀ)\b/.test(normalized)) {
+    return { type: "sale", amount };
+  }
+
+  return {
+    error: "I couldn't identify this transaction. Say whether it is a sale, udhaar, or payment.",
+  };
+}
+
+function StatCard({ title, value, note, icon }) {
+  return (
+    <article className="stat-card">
+      <div className="stat-card-top">
+        <span className="stat-icon">{icon}</span>
+        <span className="stat-note">{note}</span>
+      </div>
+      <p className="stat-title">{title}</p>
+      <strong className="stat-value">{value}</strong>
+    </article>
   );
+}
+
+export default function App() {
+  const [language, setLanguage] = useState("en-IN");
+  const [view, setView] = useState("dashboard");
+
+  // Empty by default for a first-time user. Saved data is preserved.
   const [products, setProducts] = useState(() =>
-    readSaved("bolbahi-products", initialProducts)
+    loadFromStorage(STORAGE_KEYS.products, [])
+  );
+  const [customers, setCustomers] = useState(() =>
+    loadFromStorage(STORAGE_KEYS.customers, [])
   );
   const [activity, setActivity] = useState(() =>
-    readSaved("bolbahi-activity", [])
+    loadFromStorage(STORAGE_KEYS.activity, [])
   );
 
+  const [productName, setProductName] = useState("");
+  const [productQuantity, setProductQuantity] = useState("0");
+  const [productPrice, setProductPrice] = useState("");
   const [command, setCommand] = useState("");
   const [preview, setPreview] = useState(null);
-  const [isListening, setIsListening] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [activeTab, setActiveTab] = useState("overview");
-
-  const [productName, setProductName] = useState("");
-  const [productQuantity, setProductQuantity] = useState("");
-  const [productPrice, setProductPrice] = useState("");
-
-  const t = TEXT[language] || TEXT.en;
+  const [message, setMessage] = useState("");
+  const [listening, setListening] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem("bolbahi-language", JSON.stringify(language));
-  }, [language]);
-
-  useEffect(() => {
-    localStorage.setItem("bolbahi-products", JSON.stringify(products));
+    localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
   }, [products]);
 
   useEffect(() => {
-    localStorage.setItem("bolbahi-activity", JSON.stringify(activity));
+    localStorage.setItem(STORAGE_KEYS.customers, JSON.stringify(customers));
+  }, [customers]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.activity, JSON.stringify(activity));
   }, [activity]);
 
-  const totalSales = activity
-    .filter((item) => item.type === "sale")
-    .reduce((sum, item) => sum + item.amount, 0);
+  const totalStockItems = useMemo(
+    () => products.reduce((sum, product) => sum + Number(product.quantity || 0), 0),
+    [products]
+  );
 
-  const totalUdhaar = activity.reduce((sum, item) => {
-    if (item.type === "udhaar") return sum + item.amount;
-    if (item.type === "payment") return sum - item.amount;
-    return sum;
-  }, 0);
+  const totalUdhaar = useMemo(
+    () => customers.reduce((sum, customer) => sum + Number(customer.balance || 0), 0),
+    [customers]
+  );
 
-  const totalPayments = activity
-    .filter((item) => item.type === "payment")
-    .reduce((sum, item) => sum + item.amount, 0);
+  const todaySales = useMemo(() => {
+    const today = new Date().toDateString();
+    return activity
+      .filter(
+        (item) =>
+          item.type === "sale" &&
+          new Date(item.createdAt).toDateString() === today
+      )
+      .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  }, [activity]);
 
-  function money(amount) {
-    return `₹${Number(amount || 0).toLocaleString("en-IN")}`;
-  }
-
-  function startListening() {
-    const SpeechRecognition =
-      window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      setNotice(t.unsupported);
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = LANGUAGES[language].speech;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      setIsListening(true);
-      setNotice("");
-    };
-
-    recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript;
-      setCommand(transcript);
-    };
-
-    recognition.onerror = () => {
-      setIsListening(false);
-      setNotice(t.micError);
-    };
-
-    recognition.onend = () => setIsListening(false);
-
-    try {
-      recognition.start();
-    } catch {
-      setIsListening(false);
-      setNotice(t.micError);
-    }
-  }
-
-  function processCommand() {
-    const result = parseTransaction(command, products);
-
-    if (result.error) {
-      setNotice(t[result.error] || t.unclear);
-      setPreview(null);
-      return;
-    }
-
-    setPreview(result);
-    setNotice("");
-  }
-
-  function getCustomerBalance(customerName) {
-    const normalizedName = customerName.trim().toLowerCase();
-
-    return activity.reduce((balance, item) => {
-      if ((item.customer || "").trim().toLowerCase() !== normalizedName) {
-        return balance;
-      }
-
-      if (item.type === "udhaar") return balance + item.amount;
-      if (item.type === "payment") return balance - item.amount;
-      return balance;
-    }, 0);
-  }
-
-  function confirmTransaction() {
-    if (!preview) return;
-
-    if (preview.type === "stock") {
-      const matchedProduct = products.find(
-        (item) => item.name.toLowerCase() === preview.product.toLowerCase()
-      );
-
-      if (!matchedProduct) {
-        setNotice(t.unknownProduct);
-        return;
-      }
-
-      setProducts((current) =>
-        current.map((item) =>
-          item.id === matchedProduct.id
-            ? { ...item, quantity: item.quantity + preview.quantity }
-            : item
-        )
-      );
-    } else {
-      if (preview.type === "payment") {
-        const currentBalance = getCustomerBalance(preview.customer);
-
-        if (preview.amount > currentBalance) {
-          setNotice(t.balanceWarning);
-          return;
-        }
-      }
-
-      setActivity((current) => [
-        {
-          id: Date.now(),
-          type: preview.type,
-          text: preview.description,
-          amount: preview.amount,
-          customer: preview.customer || "",
-        },
-        ...current,
-      ]);
-    }
-
-    setNotice(t.saved);
-    setCommand("");
-    setPreview(null);
+  function showMessage(text) {
+    setMessage(text);
+    window.setTimeout(() => setMessage(""), 3000);
   }
 
   function addProduct(event) {
@@ -440,62 +154,160 @@ function App() {
 
     const name = productName.trim();
     const quantity = Number(productQuantity);
-    const price = Number(productPrice);
+    const price = Number(productPrice || 0);
 
-    if (
-      !name ||
-      productQuantity === "" ||
-      productPrice === "" ||
-      !Number.isFinite(quantity) ||
-      quantity < 0 ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
-      setNotice(t.missingProduct);
-      return;
+    if (!name) return showMessage("Please enter a product name.");
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      return showMessage("Quantity must be zero or a positive whole number.");
     }
+    if (price < 0) return showMessage("Price cannot be negative.");
 
     const existing = products.find(
-      (item) => item.name.toLowerCase() === name.toLowerCase()
+      (product) => product.name.toLowerCase() === name.toLowerCase()
     );
 
     if (existing) {
       setProducts((current) =>
-        current.map((item) =>
-          item.id === existing.id
-            ? { ...item, quantity: item.quantity + quantity, price }
-            : item
+        current.map((product) =>
+          product.id === existing.id
+            ? { ...product, quantity: product.quantity + quantity, price }
+            : product
         )
       );
+      showMessage("Product updated.");
     } else {
       setProducts((current) => [
         ...current,
-        { id: Date.now(), name, quantity, unit: "pcs", price },
+        { id: makeId(), name, quantity, price },
       ]);
+      showMessage("Product added.");
     }
 
     setProductName("");
-    setProductQuantity("");
+    setProductQuantity("0");
     setProductPrice("");
-    setNotice(t.productAdded);
   }
 
-  const customerBalances = activity.reduce((balances, item) => {
-    if (!item.customer) return balances;
+  function changeStock(productId, difference) {
+    setProducts((current) =>
+      current.map((product) => {
+        if (product.id !== productId) return product;
+        return {
+          ...product,
+          quantity: Math.max(0, Number(product.quantity || 0) + difference),
+        };
+      })
+    );
+  }
 
-    const name = item.customer;
-    if (!balances[name]) balances[name] = 0;
+  function deleteProduct(productId) {
+    const confirmed = window.confirm("Remove this product from your inventory?");
+    if (!confirmed) return;
+    setProducts((current) => current.filter((product) => product.id !== productId));
+    showMessage("Product removed.");
+  }
 
-    if (item.type === "udhaar") balances[name] += item.amount;
-    if (item.type === "payment") balances[name] -= item.amount;
+  function startVoiceInput() {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    return balances;
-  }, {});
+    if (!SpeechRecognition) {
+      showMessage("Voice input isn't supported in this browser. Please type instead.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = language;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => setListening(true);
+    recognition.onend = () => setListening(false);
+    recognition.onerror = () => {
+      setListening(false);
+      showMessage("Couldn't recognize speech. Please try again or type.");
+    };
+    recognition.onresult = (event) => {
+      setCommand(event.results[0][0].transcript);
+    };
+
+    recognition.start();
+  }
+
+  function createPreview(event) {
+    event.preventDefault();
+    const parsed = parseTransaction(command);
+    if (parsed.error) {
+      setPreview(null);
+      return showMessage(parsed.error);
+    }
+    setPreview(parsed);
+  }
+
+  function confirmTransaction() {
+    if (!preview) return;
+
+    const entry = {
+      id: makeId(),
+      type: preview.type,
+      amount: preview.amount,
+      customer: preview.customer || "",
+      createdAt: new Date().toISOString(),
+    };
+
+    if (preview.type === "udhaar") {
+      setCustomers((current) => {
+        const found = current.some(
+          (customer) =>
+            customer.name.toLowerCase() === preview.customer.toLowerCase()
+        );
+
+        if (found) {
+          return current.map((customer) =>
+            customer.name.toLowerCase() === preview.customer.toLowerCase()
+              ? { ...customer, balance: customer.balance + preview.amount }
+              : customer
+          );
+        }
+
+        return [
+          ...current,
+          { id: makeId(), name: preview.customer, balance: preview.amount },
+        ];
+      });
+    }
+
+    if (preview.type === "payment") {
+      const customer = customers.find(
+        (item) => item.name.toLowerCase() === preview.customer.toLowerCase()
+      );
+
+      if (!customer) {
+        return showMessage("This customer has no recorded udhaar yet.");
+      }
+      if (preview.amount > customer.balance) {
+        return showMessage("Payment is greater than the customer's recorded balance.");
+      }
+
+      setCustomers((current) =>
+        current.map((item) =>
+          item.id === customer.id
+            ? { ...item, balance: item.balance - preview.amount }
+            : item
+        )
+      );
+    }
+
+    setActivity((current) => [entry, ...current]);
+    setCommand("");
+    setPreview(null);
+    showMessage("Transaction saved.");
+  }
 
   const navItems = [
-    { id: "overview", label: t.dashboard, icon: "▦" },
-    { id: "inventory", label: t.inventory, icon: "▤" },
-    { id: "customers", label: t.customers, icon: "♙" },
+    { id: "dashboard", label: "Dashboard", icon: "⌂" },
+    { id: "inventory", label: "Inventory", icon: "▦" },
+    { id: "customers", label: "Customer Khata", icon: "♙" },
   ];
 
   return (
@@ -504,17 +316,17 @@ function App() {
         <div className="brand">
           <div className="brand-mark">B</div>
           <div>
-            <h1>Bol-Bahi</h1>
-            <p>Smart shop khata</p>
+            <strong>Bol-Bahi</strong>
+            <span>Smart shop khata</span>
           </div>
         </div>
 
-        <nav className="side-nav" aria-label="Main navigation">
+        <nav className="nav-list" aria-label="Main navigation">
           {navItems.map((item) => (
             <button
               key={item.id}
-              className={activeTab === item.id ? "nav-item active" : "nav-item"}
-              onClick={() => setActiveTab(item.id)}
+              className={`nav-item ${view === item.id ? "active" : ""}`}
+              onClick={() => setView(item.id)}
             >
               <span className="nav-icon">{item.icon}</span>
               {item.label}
@@ -524,7 +336,7 @@ function App() {
 
         <div className="sidebar-bottom">
           <span className="online-dot" />
-          Your shop is ready
+          Prototype running locally
         </div>
       </aside>
 
@@ -532,23 +344,20 @@ function App() {
         <header className="topbar">
           <div>
             <p className="eyebrow">SHOP MANAGEMENT</p>
-            <h2>
-              {activeTab === "overview"
-                ? t.dashboard
-                : activeTab === "inventory"
-                  ? t.inventory
-                  : t.customers}
-            </h2>
+            <h1>
+              {view === "dashboard"
+                ? "Your shop at a glance"
+                : view === "inventory"
+                ? "Inventory"
+                : "Customer Khata"}
+            </h1>
           </div>
 
-          <label className="language-select">
-            <span>{t.language}</span>
-            <select
-              value={language}
-              onChange={(event) => setLanguage(event.target.value)}
-            >
-              {Object.entries(LANGUAGES).map(([key, item]) => (
-                <option key={key} value={key}>
+          <label className="language-picker">
+            <span>Language</span>
+            <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+              {LANGUAGES.map((item) => (
+                <option key={item.value} value={item.value}>
                   {item.label}
                 </option>
               ))}
@@ -556,169 +365,200 @@ function App() {
           </label>
         </header>
 
-        {activeTab === "overview" && (
+        {message && <div className="toast" role="status">{message}</div>}
+
+        {view === "dashboard" && (
           <>
-            <section className="welcome-row">
-              <div>
-                <h3>Good to see you!</h3>
-                <p>Speak naturally. Review every entry before it is saved.</p>
-              </div>
-              <span className="date-chip">
-                {new Date().toLocaleDateString("en-IN")}
-              </span>
-            </section>
-
             <section className="stats-grid">
-              <StatCard label={t.sales} value={money(totalSales)} icon="₹" tone="green" />
-              <StatCard label={t.credit} value={money(Math.max(0, totalUdhaar))} icon="↗" tone="amber" />
-              <StatCard label={t.received} value={money(totalPayments)} icon="↓" tone="blue" />
-              <StatCard label={t.products} value={products.length} icon="▤" tone="purple" />
+              <StatCard title="Today's Sales" value={money(todaySales)} note="Today" icon="₹" />
+              <StatCard title="Customer Udhaar" value={money(totalUdhaar)} note="Outstanding" icon="↗" />
+              <StatCard title="Products" value={products.length} note="In inventory" icon="▦" />
+              <StatCard title="Stock Units" value={totalStockItems} note="Total quantity" icon="＋" />
             </section>
 
-            <section className="voice-panel">
-              <div className="voice-panel-heading">
-                <div>
-                  <span className="section-kicker">VOICE ASSISTANT</span>
-                  <h3>What happened in your shop?</h3>
-                  <p>{t.voiceHint}</p>
-                </div>
-                <div className={isListening ? "voice-orb listening" : "voice-orb"}>🎙</div>
-              </div>
-
-              <button
-                className={isListening ? "speak-button listening" : "speak-button"}
-                onClick={startListening}
-                disabled={isListening}
-              >
-                <span>🎙</span>
-                {isListening ? t.listening : t.speak}
-              </button>
-
-              <textarea
-                value={command}
-                onChange={(event) => setCommand(event.target.value)}
-                placeholder={t.commandPlaceholder}
-                rows={2}
-              />
-
-              <div className="voice-footer">
-                <span>● {LANGUAGES[language].label}</span>
-                <button className="primary-button" onClick={processCommand}>
-                  {t.review} <span>→</span>
-                </button>
-              </div>
-
-              {notice && <p className="notice">{notice}</p>}
-
-              {preview && (
-                <div className="transaction-preview">
-                  <div className="preview-heading">
-                    <div>
-                      <span className="section-kicker">PLEASE REVIEW</span>
-                      <h4>{preview.description}</h4>
-                    </div>
-                    <strong>
-                      {preview.type === "stock"
-                        ? `${preview.quantity} units`
-                        : money(preview.amount)}
-                    </strong>
+            <section className="dashboard-grid">
+              <div className="panel voice-panel">
+                <div className="panel-heading">
+                  <div>
+                    <p className="eyebrow">QUICK ENTRY</p>
+                    <h2>Record with your voice</h2>
                   </div>
+                  <span className="voice-badge">Voice + text</span>
+                </div>
 
-                  {preview.customer && <p>{t.customer}: {preview.customer}</p>}
-                  {preview.product && <p>{t.name}: {preview.product}</p>}
+                <p className="muted">
+                  Try “Add 200 rupees to Ramesh account”, “Ramesh paid 100 rupees”,
+                  or “I made a sale of 500 rupees”.
+                </p>
 
-                  <div className="preview-actions">
-                    <button className="primary-button" onClick={confirmTransaction}>
-                      {t.confirm}
-                    </button>
+                <form onSubmit={createPreview}>
+                  <div className="command-box">
+                    <textarea
+                      value={command}
+                      onChange={(event) => setCommand(event.target.value)}
+                      placeholder="Type a transaction or use the microphone…"
+                      rows={3}
+                    />
                     <button
-                      className="secondary-button"
-                      onClick={() => setPreview(null)}
+                      type="button"
+                      className={`mic-button ${listening ? "listening" : ""}`}
+                      onClick={startVoiceInput}
+                      aria-label="Start voice input"
+                      title="Start voice input"
                     >
-                      {t.cancel}
+                      {listening ? "●" : "🎙"}
                     </button>
                   </div>
-                </div>
-              )}
-            </section>
+                  <button className="primary-button" type="submit">
+                    Review transaction
+                  </button>
+                </form>
 
-            <section className="content-card">
-              <div className="card-heading">
-                <div>
-                  <span className="section-kicker">LATEST ENTRIES</span>
-                  <h3>{t.activity}</h3>
-                </div>
-                <button
-                  className="text-button"
-                  onClick={() => setActiveTab("customers")}
-                >
-                  View khata →
-                </button>
+                {preview && (
+                  <div className="preview-card">
+                    <div>
+                      <span className="preview-label">TRANSACTION PREVIEW</span>
+                      <h3>
+                        {preview.type === "udhaar"
+                          ? `Add udhaar for ${preview.customer}`
+                          : preview.type === "payment"
+                          ? `Payment from ${preview.customer}`
+                          : "Record sale"}
+                      </h3>
+                      <strong>{money(preview.amount)}</strong>
+                    </div>
+                    <div className="preview-actions">
+                      <button className="secondary-button" onClick={() => setPreview(null)}>
+                        Cancel
+                      </button>
+                      <button className="primary-button" onClick={confirmTransaction}>
+                        Confirm
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-              <ActivityList activity={activity} money={money} t={t} />
+
+              <div className="panel">
+                <div className="panel-heading">
+                  <div>
+                    <p className="eyebrow">RECENT ACTIVITY</p>
+                    <h2>Latest transactions</h2>
+                  </div>
+                </div>
+                <ActivityList activity={activity.slice(0, 5)} />
+              </div>
             </section>
           </>
         )}
 
-        {activeTab === "inventory" && (
-          <section className="content-card">
-            <div className="card-heading">
+        {view === "inventory" && (
+          <section className="panel">
+            <div className="panel-heading">
               <div>
-                <span className="section-kicker">SHOP STOCK</span>
-                <h3>{t.inventory}</h3>
+                <p className="eyebrow">STOCK MANAGEMENT</p>
+                <h2>Your products</h2>
               </div>
-              <span className="count-pill">{products.length} items</span>
+              <span className="count-pill">{products.length} products</span>
             </div>
 
-            <form className="add-product-form" onSubmit={addProduct}>
-              <input
-                value={productName}
-                onChange={(event) => setProductName(event.target.value)}
-                placeholder={t.productName}
-              />
-              <input
-                type="number"
-                min="0"
-                value={productQuantity}
-                onChange={(event) => setProductQuantity(event.target.value)}
-                placeholder={t.quantity}
-              />
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={productPrice}
-                onChange={(event) => setProductPrice(event.target.value)}
-                placeholder={t.price}
-              />
-              <button className="primary-button" type="submit">
-                {t.addProduct}
-              </button>
+            <form className="product-form" onSubmit={addProduct}>
+              <label>
+                Product name
+                <input
+                  value={productName}
+                  onChange={(event) => setProductName(event.target.value)}
+                  placeholder="e.g. Biscuits"
+                />
+              </label>
+              <label>
+                Starting quantity
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={productQuantity}
+                  onChange={(event) => setProductQuantity(event.target.value)}
+                />
+              </label>
+              <label>
+                Unit price (₹)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={productPrice}
+                  onChange={(event) => setProductPrice(event.target.value)}
+                  placeholder="Optional"
+                />
+              </label>
+              <button className="primary-button" type="submit">Add product</button>
             </form>
 
             {products.length === 0 ? (
-              <p className="empty-state">{t.emptyInventory}</p>
+              <div className="empty-state">
+                <div className="empty-icon">▦</div>
+                <h3>Your stock is empty</h3>
+                <p>Add your first product above to start tracking inventory.</p>
+              </div>
             ) : (
               <div className="table-wrap">
-                <table>
+                <table className="data-table">
                   <thead>
                     <tr>
-                      <th>{t.name}</th>
-                      <th>{t.stock}</th>
-                      <th>{t.price}</th>
-                      <th>Status</th>
+                      <th>Product</th>
+                      <th>Unit price</th>
+                      <th>Quantity</th>
+                      <th>Stock controls</th>
+                      <th />
                     </tr>
                   </thead>
                   <tbody>
                     {products.map((product) => (
                       <tr key={product.id}>
-                        <td>{product.name}</td>
-                        <td>{product.quantity} {product.unit}</td>
+                        <td className="product-cell">
+                          <span className="product-avatar">
+                            {product.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <strong>{product.name}</strong>
+                        </td>
                         <td>{money(product.price)}</td>
                         <td>
-                          <span className={product.quantity <= 5 ? "stock-status low" : "stock-status"}>
-                            {product.quantity <= 5 ? t.lowStock : "In stock"}
+                          <span className={`quantity-pill ${product.quantity === 0 ? "out-of-stock" : ""}`}>
+                            {product.quantity}
                           </span>
+                        </td>
+                        <td>
+                          <div className="quantity-controls">
+                            <button
+                              type="button"
+                              className="quantity-button"
+                              onClick={() => changeStock(product.id, -1)}
+                              disabled={product.quantity <= 0}
+                              aria-label={`Remove one ${product.name}`}
+                              title="Subtract one"
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              className="quantity-button add"
+                              onClick={() => changeStock(product.id, 1)}
+                              aria-label={`Add one ${product.name}`}
+                              title="Add one"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="delete-button"
+                            onClick={() => deleteProduct(product.id)}
+                          >
+                            Remove
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -729,33 +569,38 @@ function App() {
           </section>
         )}
 
-        {activeTab === "customers" && (
-          <section className="content-card">
-            <div className="card-heading">
+        {view === "customers" && (
+          <section className="panel">
+            <div className="panel-heading">
               <div>
-                <span className="section-kicker">CUSTOMER ACCOUNTS</span>
-                <h3>{t.customers}</h3>
+                <p className="eyebrow">CUSTOMER BALANCES</p>
+                <h2>Khata accounts</h2>
               </div>
+              <span className="count-pill">{customers.length} customers</span>
             </div>
 
-            {Object.keys(customerBalances).length === 0 ? (
-              <p className="empty-state">
-                Customer balances will appear here after you record udhaar or payments.
-              </p>
+            {customers.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">♙</div>
+                <h3>No customer balances yet</h3>
+                <p>Record a customer udhaar from the dashboard to create an account.</p>
+              </div>
             ) : (
               <div className="table-wrap">
-                <table>
+                <table className="data-table">
                   <thead>
-                    <tr>
-                      <th>{t.customer}</th>
-                      <th>{t.balance}</th>
-                    </tr>
+                    <tr><th>Customer</th><th>Outstanding udhaar</th></tr>
                   </thead>
                   <tbody>
-                    {Object.entries(customerBalances).map(([customer, balance]) => (
-                      <tr key={customer}>
-                        <td>{customer}</td>
-                        <td>{money(Math.max(0, balance))}</td>
+                    {customers.map((customer) => (
+                      <tr key={customer.id}>
+                        <td className="product-cell">
+                          <span className="product-avatar">
+                            {customer.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <strong>{customer.name}</strong>
+                        </td>
+                        <td><strong>{money(customer.balance)}</strong></td>
                       </tr>
                     ))}
                   </tbody>
@@ -769,45 +614,32 @@ function App() {
   );
 }
 
-function StatCard({ label, value, icon, tone }) {
-  return (
-    <article className="stat-card">
-      <span className={`stat-icon ${tone}`}>{icon}</span>
-      <p>{label}</p>
-      <strong>{value}</strong>
-    </article>
-  );
-}
-
-function ActivityList({ activity, money, t }) {
-  if (activity.length === 0) {
-    return <p className="empty-state">{t.noActivity}</p>;
+function ActivityList({ activity }) {
+  if (!activity.length) {
+    return (
+      <div className="empty-activity">
+        <p>No transactions yet.</p>
+        <span>Your confirmed entries will appear here.</span>
+      </div>
+    );
   }
 
   return (
     <div className="activity-list">
-      {activity.slice(0, 8).map((item) => (
+      {activity.map((item) => (
         <div className="activity-row" key={item.id}>
-          <div className={`activity-icon ${item.type}`}>
-            {item.type === "sale"
-              ? "↗"
-              : item.type === "udhaar"
-                ? "◷"
+          <span className={`activity-icon ${item.type}`}>
+            {item.type === "sale" ? "₹" : item.type === "payment" ? "↓" : "↗"}
+          </span>
+          <div className="activity-details">
+            <strong>
+              {item.type === "sale"
+                ? "Sale recorded"
                 : item.type === "payment"
-                  ? "↓"
-                  : "▤"}
-          </div>
-          <div className="activity-description">
-            <strong>{item.text}</strong>
-            <span>
-              {item.type === "udhaar"
-                ? t.udhaar
-                : item.type === "payment"
-                  ? t.payment
-                  : item.type === "stock"
-                    ? t.stockIn
-                    : t.sale}
-            </span>
+                ? `Payment from ${item.customer}`
+                : `Udhaar for ${item.customer}`}
+            </strong>
+            <span>{new Date(item.createdAt).toLocaleString()}</span>
           </div>
           <strong className="activity-amount">{money(item.amount)}</strong>
         </div>
@@ -815,5 +647,3 @@ function ActivityList({ activity, money, t }) {
     </div>
   );
 }
-
-export default App;
